@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#183c35" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/advent-calendar.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/advent-calendar-192.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>Our Advent Calendar</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="site-header">
+        <p class="eyebrow">A little surprise, every day</p>
+        <h1>Our Advent Calendar</h1>
+      </header>
+
+      <section id="picker" class="panel picker-panel" hidden>
+        <h2>Whose calendar?</h2>
+        <div id="picker-buttons" class="picker-buttons"></div>
+      </section>
+
+      <section id="calendar" class="panel calendar-panel" hidden>
+        <a class="back-link" href="#">← Both calendars</a>
+        <div class="calendar-heading">
+          <p id="made-by" class="eyebrow"></p>
+          <h2 id="made-for"></h2>
+        </div>
+        <div id="door-grid" class="door-grid" role="group" aria-label="Advent calendar doors"></div>
+        <p class="calendar-hint">Tap a door to open it.</p>
+      </section>
+
+      <dialog id="door-dialog" class="door-dialog" aria-labelledby="door-dialog-title">
+        <div class="dialog-card">
+          <p id="dialog-from" class="eyebrow"></p>
+          <h2 id="door-dialog-title"></h2>
+          <h3 id="door-content-title" class="door-content-title" hidden></h3>
+          <div id="door-body" class="door-body"></div>
+          <button id="close-door-dialog" class="primary-button" type="button">Back to calendar</button>
+        </div>
+      </dialog>
+    </main>
+    <script src="./doors-for-dave.js"></script>
+    <script src="./doors-for-kaisla.js"></script>
+    <script src="./decorations.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

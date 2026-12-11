@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#183c35" />
+    <link rel="icon" href="./icons/advent-calendar.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>Flag challenge</title>
+    <style>
+      .flag-panel {
+        display: grid;
+        justify-items: center;
+        gap: 1rem;
+        padding: clamp(1.1rem, 4vw, 2rem);
+        text-align: center;
+      }
+      .flag-panel .back-link {
+        justify-self: start;
+      }
+      .flag-step {
+        display: grid;
+        justify-items: center;
+        gap: 1rem;
+        width: 100%;
+      }
+      .hint {
+        max-width: 26rem;
+        margin: 0;
+        color: #596c63;
+        line-height: 1.55;
+      }
+      .country {
+        padding: 1.1rem 1.6rem;
+        border-radius: 1rem;
+        color: #fffaf0;
+        background: linear-gradient(145deg, #a96143, #904a38);
+        box-shadow: 0 0.22rem 0 #713c30;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(1.8rem, 8vw, 2.4rem);
+      }
+      canvas {
+        width: 100%;
+        max-width: 480px;
+        aspect-ratio: 3 / 2;
+        border: 1px solid #cbd4ca;
+        border-radius: 0.6rem;
+        background: #fff;
+        box-shadow: 0 0.5rem 1.5rem rgb(39 62 50 / 12%);
+        touch-action: none;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.6rem;
+      }
+      .palette {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+      }
+      .swatch {
+        width: 2.3rem;
+        height: 2.3rem;
+        padding: 0;
+        border: 3px solid transparent;
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 25%) inset;
+        cursor: pointer;
+      }
+      .swatch.active {
+        border-color: #bd8a4c;
+        transform: scale(1.12);
+      }
+      .sizes .secondary-button {
+        min-height: 2.5rem;
+        padding: 0.4rem 0.9rem;
+      }
+      .sizes .secondary-button.active {
+        border-color: #1d5143;
+        color: #fffdf6;
+        background: #1d5143;
+      }
+      .reveal-flag {
+        width: 100%;
+        max-width: 480px;
+        border-radius: 0.6rem;
+        box-shadow: 0 0.5rem 1.5rem rgb(39 62 50 / 12%);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="site-header">
+        <p class="eyebrow">Advent challenge</p>
+        <h1>🎨 Draw the Flag</h1>
+      </header>
+
+      <section class="panel flag-panel">
+        <a id="back-link" class="back-link" href="./index.html">← Back to calendar</a>
+
+        <!-- Step 1: start -->
+        <div id="step-start" class="flag-step">
+          <p class="hint">Kaisla: tap the button and keep the screen to yourself! Dave: look away 👀</p>
+          <button id="btn-show" class="primary-button" type="button">Show country</button>
+        </div>
+
+        <!-- Step 2: secret country -->
+        <div id="step-secret" class="flag-step" hidden>
+          <div id="country-name" class="country"></div>
+          <button id="btn-hide" class="primary-button" type="button">Hide &amp; draw</button>
+        </div>
+
+        <!-- Step 3: drawing -->
+        <div id="step-draw" class="flag-step" hidden>
+          <p class="hint">Draw the flag from memory.</p>
+          <canvas id="canvas"></canvas>
+          <div id="palette" class="palette"></div>
+          <div id="sizes" class="row sizes">
+            <button class="secondary-button" type="button" data-size="4">Thin</button>
+            <button class="secondary-button active" type="button" data-size="12">Medium</button>
+            <button class="secondary-button" type="button" data-size="30">Thick</button>
+          </div>
+          <div class="row">
+            <button id="btn-undo" class="secondary-button" type="button">↶ Undo</button>
+            <button id="btn-clear" class="secondary-button" type="button">Clear</button>
+          </div>
+          <button id="btn-done" class="primary-button" type="button">Done – hand to Dave</button>
+        </div>
+
+        <!-- Step 4: guess + reveal -->
+        <div id="step-guess" class="flag-step" hidden>
+          <p class="hint">Dave: which country is it? Say your guess out loud, then reveal.</p>
+          <div id="guess-canvas-slot" style="display:flex;justify-content:center;width:100%"></div>
+          <button id="btn-reveal" class="primary-button" type="button">Reveal</button>
+          <div id="reveal" class="flag-step" hidden>
+            <h2 id="reveal-name"></h2>
+            <img id="reveal-flag" class="reveal-flag" alt="" />
+          </div>
+          <div id="after-reveal" class="row" hidden>
+            <button id="btn-next" class="secondary-button" type="button">Play another round</button>
+            <a id="btn-back" class="primary-button" href="./index.html" style="text-decoration:none;display:inline-flex;align-items:center">Back to calendar</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Extra countries for bonus rounds after the day's country.
+      const COUNTRIES = [
+        ["Japan", "jp"], ["Sweden", "se"], ["Germany", "de"], ["France", "fr"], ["Italy", "it"],
+        ["Brazil", "br"], ["Canada", "ca"], ["Greece", "gr"], ["Switzerland", "ch"], ["Norway", "no"],
+        ["Denmark", "dk"], ["Ireland", "ie"], ["Iceland", "is"], ["Netherlands", "nl"], ["Belgium", "be"],
+        ["Austria", "at"], ["Poland", "pl"], ["Ukraine", "ua"], ["Turkey", "tr"], ["India", "in"],
+        ["China", "cn"], ["South Korea", "kr"], ["United States", "us"], ["United Kingdom", "gb"],
+        ["Australia", "au"], ["New Zealand", "nz"], ["Argentina", "ar"], ["Jamaica", "jm"],
+        ["South Africa", "za"], ["Chile", "cl"], ["Mexico", "mx"], ["Spain", "es"],
+      ];
+      const COLORS = ["#000000", "#ffffff", "#d52b1e", "#0033a0", "#4fa3e0", "#009b3a", "#ffd100", "#ff8200"];
+
+      const $ = (id) => document.getElementById(id);
+      const params = new URLSearchParams(location.search);
+
+      // Back links return to the calendar the game was opened from.
+      const back = "./index.html" + (params.get("back") || "#kaisla");
+      $("back-link").href = back;
+      $("btn-back").href = back;
+
+      // The day's country comes from the door; bonus rounds draw from the shuffled deck.
+      const code = (params.get("code") || "").toLowerCase();
+      let first = params.get("name") && /^[a-z]{2}$/.test(code) ? [params.get("name"), code] : null;
+      let deck = [];
+      function nextCountry() {
+        if (first) {
+          const c = first;
+          first = null;
+          return c;
+        }
+        if (deck.length === 0) deck = [...COUNTRIES].sort(() => Math.random() - 0.5);
+        return deck.pop();
+      }
+
+      const steps = ["step-start", "step-secret", "step-draw", "step-guess"];
+      function show(step) {
+        steps.forEach((s) => ($(s).hidden = s !== step));
+        window.scrollTo(0, 0);
+      }
+
+      let current = null;
+
+      // ---------- Drawing ----------
+      const canvas = $("canvas");
+      const ctx = canvas.getContext("2d");
+      let strokes = [];
+      let drawing = null;
+      let color = COLORS[2];
+      let size = 12;
+
+      function resizeCanvas() {
+        const r = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = r.width * dpr;
+        canvas.height = r.height * dpr;
+        redraw();
+      }
+
+      // Points are stored relative to canvas size (0–1) so they survive resizing.
+      function pos(e) {
+        const r = canvas.getBoundingClientRect();
+        return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+      }
+
+      function drawStroke(s) {
+        const w = canvas.width;
+        const h = canvas.height;
+        const scale = w / 480;
+        ctx.strokeStyle = s.color;
+        ctx.fillStyle = s.color;
+        ctx.lineWidth = s.size * scale;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        if (s.points.length === 1) {
+          const [x, y] = s.points[0];
+          ctx.beginPath();
+          ctx.arc(x * w, y * h, (s.size * scale) / 2, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+        ctx.beginPath();
+        s.points.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+        ctx.stroke();
+      }
+
+      function redraw() {
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        strokes.forEach(drawStroke);
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        drawing = { color, size, points: [pos(e)] };
+        strokes.push(drawing);
+        drawStroke(drawing);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drawing) return;
+        drawing.points.push(pos(e));
+        redraw();
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((ev) =>
+        canvas.addEventListener(ev, () => {
+          drawing = null;
+        }),
+      );
+
+      COLORS.forEach((c, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch" + (i === 2 ? " active" : "");
+        b.style.background = c;
+        b.setAttribute("aria-label", "Colour " + c);
+        b.onclick = () => {
+          color = c;
+          document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+          b.classList.add("active");
+        };
+        $("palette").appendChild(b);
+      });
+
+      document.querySelectorAll("#sizes button").forEach((b) => {
+        b.onclick = () => {
+          size = +b.dataset.size;
+          document.querySelectorAll("#sizes button").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+        };
+      });
+
+      $("btn-undo").onclick = () => {
+        strokes.pop();
+        redraw();
+      };
+      $("btn-clear").onclick = () => {
+        strokes = [];
+        redraw();
+      };
+
+      // ---------- Flow ----------
+      $("btn-show").onclick = () => {
+        current = nextCountry();
+        $("country-name").textContent = current[0];
+        show("step-secret");
+      };
+
+      $("btn-hide").onclick = () => {
+        strokes = [];
+        show("step-draw");
+        requestAnimationFrame(resizeCanvas);
+      };
+
+      $("btn-done").onclick = () => {
+        // Move the canvas into the guess step so Dave sees the drawing.
+        $("guess-canvas-slot").appendChild(canvas);
+        canvas.style.pointerEvents = "none";
+        $("reveal").hidden = true;
+        $("after-reveal").hidden = true;
+        $("btn-reveal").hidden = false;
+        show("step-guess");
+        requestAnimationFrame(resizeCanvas);
+      };
+
+      $("btn-reveal").onclick = () => {
+        $("reveal-name").textContent = current[0];
+        $("reveal-flag").src = "https://flagcdn.com/w640/" + current[1] + ".png";
+        $("reveal-flag").alt = "Flag of " + current[0];
+        $("reveal").hidden = false;
+        $("btn-reveal").hidden = true;
+        $("after-reveal").hidden = false;
+      };
+
+      $("btn-next").onclick = () => {
+        $("step-draw").insertBefore(canvas, $("palette"));
+        canvas.style.pointerEvents = "";
+        show("step-start");
+      };
+
+      window.addEventListener("resize", () => {
+        if (canvas.offsetParent) resizeCanvas();
+      });
+    </script>
+  </body>
+</html>
